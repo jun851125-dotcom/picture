@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>普普風閃卡學習 - Pop Art Flashcards</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- React & ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.development.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+    <!-- Babel -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <!-- Google Fonts: Bangers (Comic style) and Noto Sans TC -->
+    <link href="https://fonts.googleapis.com/css2?family=Bangers&family=Noto+Sans+TC:wght@400;700;900&display=swap" rel="stylesheet">
+    <!-- FontAwesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* Custom Pop Art Styles */
+        :root {
+            --pop-yellow: #FFE600;
+            --pop-red: #FF0055;
+            --pop-blue: #00AEEF;
+            --pop-black: #1A1A1A;
+            --pop-white: #FFFFFF;
+        }
+
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+            background-color: var(--pop-blue);
+            background-image: radial-gradient(var(--pop-white) 15%, transparent 16%),
+                              radial-gradient(var(--pop-white) 15%, transparent 16%);
+            background-size: 30px 30px;
+            background-position: 0 0, 15px 15px;
+            overflow-x: hidden;
+        }
+
+        .comic-font {
+            font-family: 'Bangers', cursive;
+            letter-spacing: 1.5px;
+        }
+
+        /* 3D Flip Card Effect */
+        .perspective-1000 {
+            perspective: 1000px;
+        }
+        
+        .transform-style-3d {
+            transform-style: preserve-3d;
+        }
+        
+        .backface-hidden {
+            backface-visibility: hidden;
+        }
+        
+        .rotate-y-180 {
+            transform: rotateY(180deg);
+        }
+
+        /* Hard Shadows for Pop Art Look */
+        .hard-shadow {
+            box-shadow: 8px 8px 0px var(--pop-black);
+            transition: all 0.1s ease;
+        }
+
+        .hard-shadow:active {
+            transform: translate(4px, 4px);
+            box-shadow: 4px 4px 0px var(--pop-black);
+        }
+
+        .card-shadow {
+            box-shadow: 12px 12px 0px var(--pop-black);
+        }
+
+        /* Rainbow Animation for Music Button */
+        @keyframes rainbow-glow {
+            0% { box-shadow: 0 0 10px #ff0000, 0 0 20px #ff0000, 5px 5px 0px var(--pop-black); }
+            14% { box-shadow: 0 0 10px #ff7f00, 0 0 20px #ff7f00, 5px 5px 0px var(--pop-black); }
+            28% { box-shadow: 0 0 10px #ffff00, 0 0 20px #ffff00, 5px 5px 0px var(--pop-black); }
+            42% { box-shadow: 0 0 10px #00ff00, 0 0 20px #00ff00, 5px 5px 0px var(--pop-black); }
+            57% { box-shadow: 0 0 10px #0000ff, 0 0 20px #0000ff, 5px 5px 0px var(--pop-black); }
+            71% { box-shadow: 0 0 10px #4b0082, 0 0 20px #4b0082, 5px 5px 0px var(--pop-black); }
+            85% { box-shadow: 0 0 10px #9400d3, 0 0 20px #9400d3, 5px 5px 0px var(--pop-black); }
+            100% { box-shadow: 0 0 10px #ff0000, 0 0 20px #ff0000, 5px 5px 0px var(--pop-black); }
+        }
+
+        .rainbow-active {
+            animation: rainbow-glow 2s linear infinite;
+            border-color: white !important;
+        }
+
+        /* Speech Bubble Tail */
+        .speech-bubble::after {
+            content: '';
+            position: absolute;
+            bottom: -20px;
+            right: 40px;
+            border-width: 20px 20px 0;
+            border-style: solid;
+            border-color: var(--pop-black) transparent;
+            display: block;
+            width: 0;
+        }
+        .speech-bubble::before {
+            content: '';
+            position: absolute;
+            bottom: -13px;
+            right: 43px;
+            border-width: 17px 17px 0;
+            border-style: solid;
+            border-color: white transparent;
+            display: block;
+            width: 0;
+            z-index: 1;
+        }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+        ::-webkit-scrollbar-track {
+            background: var(--pop-yellow);
+        }
+        ::-webkit-scrollbar-thumb {
+            background: var(--pop-black);
+            border: 2px solid var(--pop-yellow);
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+
+    <script type="text/babel">
+        // Data parsed from user input
+        const flashcardsData = [
+            {
+                q: "美國政府最新發布的飲食指南涵蓋了哪一個時間區間？",
+                a: "2025年到2030年。"
+            },
+            {
+                q: "新版美國飲食指南的核心精神，是將焦點從計算單一營養素轉向強調攝取什麼？",
+                a: "天然、完整的「原型食物」。"
+            },
+            {
+                q: "支持者認為，舊的低脂飲食建議成效不彰，體現在哪兩項美國的健康數據上？",
+                a: "超過七成成年人過重或肥胖，且將近九成醫療支出用於治療慢性病。"
+            },
+            {
+                q: "與過去數十年推崇低脂或脫脂牛奶的觀念相反，新指南推薦飲用什麼樣的牛奶？",
+                a: "沒有加糖的全脂牛奶。"
+            },
+            {
+                q: "反對者將新指南在紅肉與飽和脂肪態度上的劇烈轉變，比喻為什麼樣的政策行為？",
+                a: "政策上的「髮夾彎」。"
+            },
+            {
+                q: "新指南將奶油和牛油列為可放心使用的烹飪用油，這與過去數十年來的大量長期研究有何衝突？",
+                a: "過去的研究將高飽和脂肪與高紅肉攝取，和心血管疾病風險連結在一起。"
+            },
+            {
+                q: "新指南在飽和脂肪的建議上，存在著哪一個讓大眾感到困惑的矛盾之處？",
+                a: "一方面建議飽和脂肪攝取不應超過總熱量的10%，另一方面卻又鼓勵優先選擇全脂乳品。"
+            },
+            {
+                q: "針對新指南的制定過程，有專家提出的最嚴重程序問題指控是什麼？",
+                a: "指控該指南是在不顧科學委員會反對的情況下發布的，是「行政干預專業」的產物。"
+            },
+            {
+                q: "新指南將每日蛋白質建議攝取量從每公斤體重0.8克，一口氣拉高到_____克。",
+                a: "1.2至1.6 克。"
+            }
+        ];
+
+        const App = () => {
+            const [currentCardIndex, setCurrentCardIndex] = React.useState(0);
+            const [isFlipped, setIsFlipped] = React.useState(false);
+            const [isPlaying, setIsPlaying] = React.useState(false);
+            const audioRef = React.useRef(null);
+
+            const musicUrl = "https://raw.githubusercontent.com/hongruhuang29-arch/music-mp3/main/River%20of%20Tomorrows%20(Cover).mp3";
+            const flipSoundUrl = "https://raw.githubusercontent.com/jun851125-dotcom/media/main/y2233.mp3";
+
+            const togglePlay = () => {
+                if (audioRef.current) {
+                    if (isPlaying) {
+                        audioRef.current.pause();
+                    } else {
+                        // Handle browser autoplay policies
+                        const playPromise = audioRef.current.play();
+                        if (playPromise !== undefined) {
+                            playPromise.catch(error => {
+                                console.log("Playback prevented:", error);
+                            });
+                        }
+                    }
+                    setIsPlaying(!isPlaying);
+                }
+            };
+
+            const playFlipSound = () => {
+                const sfx = new Audio(flipSoundUrl);
+                // Reduce volume slightly so it's not piercing
+                sfx.volume = 0.6;
+                sfx.play().catch(e => console.log("SFX play failed:", e));
+            };
+
+            const handleNext = (e) => {
+                e.stopPropagation();
+                playFlipSound(); // Add sound effect here
+                setIsFlipped(false);
+                setTimeout(() => {
+                    setCurrentCardIndex((prev) => (prev + 1) % flashcardsData.length);
+                }, 200);
+            };
+
+            const handlePrev = (e) => {
+                e.stopPropagation();
+                playFlipSound(); // Add sound effect here
+                setIsFlipped(false);
+                setTimeout(() => {
+                    setCurrentCardIndex((prev) => (prev - 1 + flashcardsData.length) % flashcardsData.length);
+                }, 200);
+            };
+
+            const handleCardClick = () => {
+                playFlipSound(); // Play sound effect
+                setIsFlipped(!isFlipped);
+            };
+
+            return (
+                <div className="min-h-screen w-full flex flex-col items-center justify-center relative p-4 pb-20">
+                    
+                    {/* Audio Player & Controls */}
+                    <div className="fixed top-4 right-4 z-50 flex items-center gap-2">
+                        <audio ref={audioRef} src={musicUrl} loop />
+                        <div className="bg-black text-white px-3 py-1 font-bold transform -rotate-2 hidden sm:block border-2 border-white">
+                            BGM ON/OFF
+                        </div>
+                        <button 
+                            onClick={togglePlay}
+                            className={`w-14 h-14 rounded-full border-4 border-black bg-white flex items-center justify-center text-2xl cursor-pointer hard-shadow transition-all ${isPlaying ? 'rainbow-active' : ''}`}
+                            aria-label="Toggle Music"
+                        >
+                            {isPlaying ? <i className="fa-solid fa-music"></i> : <i className="fa-solid fa-play pl-1"></i>}
+                        </button>
+                    </div>
+
+                    {/* Title */}
+                    <header className="mb-8 text-center relative z-10">
+                        <div className="inline-block bg-[#FFD300] border-4 border-black px-6 py-3 transform -rotate-2 hard-shadow mb-4">
+                            <h1 className="text-4xl md:text-6xl comic-font text-black uppercase">
+                                FLASHCARDS!
+                            </h1>
+                        </div>
+                        <h2 className="text-xl md:text-2xl font-black text-white text-stroke-black tracking-wider bg-black inline-block px-4 py-1 transform rotate-1">
+                            2025 美國飲食指南特輯
+                        </h2>
+                    </header>
+
+                    {/* Progress Bar */}
+                    <div className="w-full max-w-xl mb-6 flex items-center gap-2 font-bold text-black bg-white border-4 border-black p-2 hard-shadow">
+                        <span className="whitespace-nowrap">進度 {currentCardIndex + 1} / {flashcardsData.length}</span>
+                        <div className="h-4 flex-grow bg-gray-200 border-2 border-black relative overflow-hidden">
+                            <div 
+                                className="absolute top-0 left-0 h-full bg-[#FF0055] transition-all duration-300"
+                                style={{ width: `${((currentCardIndex + 1) / flashcardsData.length) * 100}%` }}
+                            ></div>
+                        </div>
+                    </div>
+
+                    {/* Main Card Area */}
+                    <div className="w-full max-w-xl aspect-[4/3] relative perspective-1000 mb-8 z-10">
+                        <div 
+                            className={`w-full h-full relative transform-style-3d transition-transform duration-500 cursor-pointer ${isFlipped ? 'rotate-y-180' : ''}`}
+                            onClick={handleCardClick}
+                        >
+                            {/* Front of Card (Question) */}
+                            <div className="absolute w-full h-full bg-white border-[6px] border-black p-6 md:p-10 flex flex-col items-center justify-center backface-hidden card-shadow speech-bubble">
+                                <div className="absolute top-4 left-4 bg-[#00AEEF] text-white font-bold px-3 py-1 border-2 border-black">
+                                    QUESTION
+                                </div>
+                                <div className="text-center">
+                                    <h3 className="text-2xl md:text-3xl font-black leading-relaxed text-[#1A1A1A]">
+                                        {flashcardsData[currentCardIndex].q}
+                                    </h3>
+                                </div>
+                                <div className="absolute bottom-4 text-gray-400 font-bold text-sm animate-pulse">
+                                    (點擊翻面 Click to flip)
+                                </div>
+                            </div>
+
+                            {/* Back of Card (Answer) */}
+                            <div className="absolute w-full h-full bg-[#FFE600] border-[6px] border-black p-6 md:p-10 flex flex-col items-center justify-center backface-hidden rotate-y-180 card-shadow"
+                                 style={{ backgroundImage: 'radial-gradient(#ffffff 20%, transparent 20%)', backgroundSize: '10px 10px' }}
+                            >
+                                <div className="absolute top-4 right-4 bg-[#FF0055] text-white font-bold px-3 py-1 border-2 border-black">
+                                    ANSWER
+                                </div>
+                                <div className="text-center bg-white border-4 border-black p-6 hard-shadow transform rotate-1">
+                                    <p className="text-xl md:text-2xl font-bold text-[#1A1A1A]">
+                                        {flashcardsData[currentCardIndex].a}
+                                    </p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    {/* Controls */}
+                    <div className="flex gap-6 z-10">
+                        <button 
+                            onClick={handlePrev}
+                            className="bg-[#00AEEF] text-white border-4 border-black px-6 py-3 font-black text-xl hard-shadow hover:bg-[#0095cc] active:transform active:translate-x-1 active:translate-y-1 active:shadow-none transition-none"
+                        >
+                            <i className="fa-solid fa-arrow-left mr-2"></i> PREV
+                        </button>
+
+                        <button 
+                            onClick={handleNext}
+                            className="bg-[#FF0055] text-white border-4 border-black px-6 py-3 font-black text-xl hard-shadow hover:bg-[#d40047] active:transform active:translate-x-1 active:translate-y-1 active:shadow-none transition-none"
+                        >
+                            NEXT <i className="fa-solid fa-arrow-right ml-2"></i>
+                        </button>
+                    </div>
+
+                    {/* Decorative Background Elements (Pop Art Bursts) */}
+                    <div className="fixed top-1/4 left-10 hidden lg:block opacity-50 pointer-events-none transform -rotate-12">
+                        <div className="text-8xl comic-font text-[#FF0055] text-stroke-white drop-shadow-lg">POW!</div>
+                    </div>
+                    <div className="fixed bottom-10 right-10 hidden lg:block opacity-50 pointer-events-none transform rotate-12">
+                         <div className="text-8xl comic-font text-[#FFE600] text-stroke-black drop-shadow-lg">BAM!</div>
+                    </div>
+
+                </div>
+            );
+        };
+
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
